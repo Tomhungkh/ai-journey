@@ -1,10 +1,19 @@
 import os # provide the os.environ, the dictionary of environment variables
-import json
-from dotenv import load_dotenv
-from openai import OpenAI
-from dataclasses import dataclass
+import json # make a json file so that can be used in most language
+from dotenv import load_dotenv # import command for using the data in environment
+from openai import OpenAI # give command to connect to LLM
+from dataclasses import dataclass, asdict # python inserted library
+import sys
+from pathlib import Path
 
-@dataclass
+if len(sys.argv) < 2:
+    print('usage: uv run practice.py <file>')
+    sys.exit(1)
+
+path = sys.argv[1] # sys.argv[] get the object in the list i typed in powershell
+text = Path(path).read_text(encoding="utf-8") # garbled text will appear if other is seeing my path
+
+@dataclass # a short cut to write __init__
 class TokenAnswer:
     topic: str
     answer: str
@@ -19,21 +28,15 @@ print(client.base_url)
 
 messages = [
     {"role": "system", "content": 'Be terse. Return only JSON: {"topic": "...", "answer": "..."}'},
-    {"role": "user", "content": "What is a token?"}
+    {"role": "user", "content": text}
 ]
-print(messages)
-print(len(messages))
-print(messages[1]["content"])
 
-resp = client.chat.completions.create(
+resp = client.chat.completions.create(  # connect to the model
     model=os.environ.get("LLM_MODEL"),
     messages=messages,
 )
-print(resp.choices[0].message.content)
+print(resp.choices[0].message.content) #print the first responded content of ai
 
-data = json.loads(resp.choices[0].message.content)
-print(type(data))
-print(data)
-
-result = TokenAnswer(topic=data["topic"], answer=data["answer"])
-print(result)
+data = json.loads(resp.choices[0].message.content) # transfer in to json form
+result = TokenAnswer(topic=data["topic"], answer=data["answer"]) # transfer into dict
+print(json.dumps(asdict(result), indent=2)) # print the dict with a better look

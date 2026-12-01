@@ -1,0 +1,2 @@
+Standup 1 Dec. Tom finishes the eval script by Friday.
+Priya picks a vector DB by Tuesday. We agreed to skip reranking until after the demo.
