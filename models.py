@@ -7,6 +7,11 @@ class ActionItem:
     due: str | None = None
 
 @dataclass
+class TokenAnswer:
+    topic: str
+    answer: str
+    
+@dataclass
 class Note:
     title: str
     summary: str
