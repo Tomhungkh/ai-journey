@@ -2,14 +2,13 @@ from dataclasses import dataclass, asdict, field
 
 @dataclass
 class ActionItem:
-    owner: str
+    owner: str | None
     task: str
-    due: str | None = None
+    due: str | None
 
 @dataclass
 class TokenAnswer:
-    topic: str
-    answer: str
+    action_items: list[ActionItem]
     
 @dataclass
 class Note:
