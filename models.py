@@ -4,12 +4,17 @@ from dataclasses import dataclass, asdict, field
 class ActionItem:
     owner: str | None
     task: str
-    due: str | None
+    due: str | None=None
 
 @dataclass
 class TokenAnswer:
     action_items: list[ActionItem]
-    
+
+@dataclass
+class Classification:
+    label: str
+    confidence: float
+
 @dataclass
 class Note:
     title: str
