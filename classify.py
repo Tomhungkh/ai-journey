@@ -20,10 +20,20 @@ def _parse(reply: str) -> Classification:
     data = json.loads(reply)
     if not isinstance(data, dict) or not {"label", "confidence"} <= data.keys():
         raise ValueError(f"unexpected shape: {reply[:120]!r}")
-    if data["label"] not in ALLOWED:
-        raise ValueError(f"label not allowed: {data['label']!r}")
-    return Classification(label=data["label"], confidence=float(data["confidence"]))
 
+    label = data["label"]
+    if not isinstance(label, str):
+        raise ValueError(f"label must be a string: {label!r}")
+    if label not in ALLOWED:
+        raise ValueError(f"label not allowed: {label!r}")
+
+    conf = data["confidence"]
+    if not isinstance(conf, (int, float)) or isinstance(conf, bool):
+        raise ValueError(f"confidence must be a number: {conf!r}")
+    if not 0.0 <= conf <= 1.0:
+        raise ValueError(f"confidence out of range: {conf!r}")
+
+    return Classification(label=label, confidence=float(conf))
 
 def classify(text: str, attempts: int = 2) -> Classification:
     last_error = None
