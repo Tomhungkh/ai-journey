@@ -56,9 +56,13 @@ them, and so each claim can be traced to a run.
 
 ## 2. Classify
 
-TODO. Use when: assigning one label from a fixed set (sentiment, intent, category).
-Must include: the label set, a tie-break rule, an "unknown" option.
-Measure: label accuracy on 10 hand-labelled inputs.
+**Use when:** one label from a fixed set.
+**Must include:** the label list with one-line definitions, and "never invent a label".
+
+**Evidence** (10 hand-labelled inputs):
+- accuracy: x/10
+- failures: <which cases, and were they the ambiguous ones?>
+- does `confidence` drop on the wrong ones? <yes/no>
 
 ## 3. Rewrite
 
@@ -68,9 +72,28 @@ Measure: constraint compliance, not elegance.
 
 ## 4. Critique
 
-TODO. Use when: getting a review of code or text. Must include: the criteria,
-severity levels, and "do not invent problems". Measure: proportion of findings
-that are real.
+**Use when:** a first pass over code you wrote, before a human reads it.
+
+**Must include:**
+- criteria as a small fixed list (a/b/c), each with a one-line definition
+- "report only issues reachable with default arguments"
+- "`code` must be a verbatim copy of the source line"
+- a `trigger` field: the exact input or argument that causes the issue
+- one example reply, single line, showing the full `{"issues": [...]}` envelope
+
+**Evidence** (extract.py, 3 runs, max 3 issues):
+- stability: 3/3 runs identical
+- precision: 2.5/3 real (83%)
+- `code` quotes: correct 6/6 after fixing the example (was the criterion letter)
+- `trigger` eliminated hypotheticals: the `tries=0` finding disappeared once added
+- persistent false positive: `os.environ[...]` fail-fast, reported 3/3 despite the rule
+- real defects found: uncaught `KeyError` on `task`, uncaught `FileNotFoundError` in
+  `extract.py` (a regression — the guards from practice2.py were dropped)
+
+**Lesson:** the example reply is the schema. Multi-line examples caused shape drift
+(bare objects, concatenated objects). One line, full envelope, no unused fields.
+
+**Status:** candidate list, never a verdict. Verify every claim against the cited code.
 
 ## Cross-cutting: robustness
 
@@ -119,3 +142,13 @@ So "5/5" means "no failures observed in 5 tries". Never write "robust".
 2. Keep prompts in one place; version them with the code.
 3. Any claim about reliability must state n and the count.
 '@ | Set-Content C:\dev\ai-journey\PROMPTS.md -Encoding utf8
+
+- Exactly one layer owns retries. The OpenAI SDK retries connection errors internally (measured ~9.3 s/call by default); with our loop that became 9 attempts / 26.6 s. Fix: max_retries=0 + _call(tries=3) → 3 attempts.
+  Note: a refused local connect costs ~2.1 s on this machine, so wall-clock time is a poor proxy for attempt count — print the attempt number.
+
+**Structural defence (extract.py, 2026-12-07)**
+
+- `response_format={"type": "json_object"}` + 1 retry on JSONDecodeError + key validation.
+- `finish_reason == "length"` raises immediately (retry cannot fix truncation).
+- Proven with a fake `_call`: bad-then-good → 2 calls, returns TokenAnswer;
+  always-bad → RuntimeError after 2 attempts (never returns None).
